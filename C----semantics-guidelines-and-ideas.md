@@ -35,6 +35,12 @@ rule invokeDestructor(C::Class) => potentiallyInvokeDestructor(C)
 
 Rules spanning multiple lines need to be surrounded with empty lines.
 
+### Order of imports
+
+1. self - for module `M`, import `M-SYNTAX`
+2. empty line
+3. all the remote modules
+
 # Some ideas for future
 
 ## Namespacing
