@@ -35,6 +35,8 @@ rule invokeDestructor(C::Class) => potentiallyInvokeDestructor(C)
 
 Rules spanning multiple lines need to be surrounded with empty lines.
 
+No trailing spaces.
+
 ### Order of imports
 
 1. self - for module `M`, import `M-SYNTAX`
