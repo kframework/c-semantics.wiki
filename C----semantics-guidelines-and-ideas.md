@@ -8,6 +8,8 @@ Temporary stuff. Should be eventually moved into `docs/` - when finished. Feel f
 
 ## References to the standard
 
+Currently, we are targetting C++20 using the most recent versions of the drafts (see [draft/papers](https://github.com/cplusplus/draft/tree/master/papers)). However, previously we were targetting C++14, and so most of the references to the standard that do not explicitly mention the document number refer to N4296. We should make that explicit.
+
 Some references are bound to a single rule, some to group of rules, some to constructor...
 
 Example of a reference:
