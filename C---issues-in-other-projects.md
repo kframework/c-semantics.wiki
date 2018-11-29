@@ -18,3 +18,14 @@ https://github.com/cplusplus/draft/issues/1845
 
 # Compilers
 
+## Gcc: zero-initialization of padding bits
+
+https://gcc.gnu.org/bugzilla/show_bug.cgi?id=85548
+
+## GCC: error in parsing a qualified name
+
+https://gcc.gnu.org/bugzilla/show_bug.cgi?id=83132
+
+## Clang: enumerator lookup inconsistency
+
+https://bugs.llvm.org/show_bug.cgi?id=35401
