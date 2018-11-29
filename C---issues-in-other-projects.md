@@ -4,13 +4,12 @@ This page contains the list of issues in compilers, the standard and its drafts,
 
 ## Odr-use of destructors
 
-https://github.com/cplusplus/draft/issues/2541
-
-https://groups.google.com/a/isocpp.org/forum/#!topic/std-discussion/Avwdz79YxEA
+[C++ draft issue](https://github.com/cplusplus/draft/issues/2541)
+[isocpp google group](https://groups.google.com/a/isocpp.org/forum/#!topic/std-discussion/Avwdz79YxEA)
 
 ## Empty `initializer-list`
 
-https://github.com/cplusplus/draft/issues/2335#issuecomment-422675664
+[C++ draft issue](https://github.com/cplusplus/draft/issues/2335#issuecomment-422675664)
 
 ## Type of an enumerator
 
@@ -31,7 +30,8 @@ https://github.com/cplusplus/draft/issues/2335#issuecomment-422675664
 
 [clang bug tracker](https://bugs.llvm.org/show_bug.cgi?id=35401)
 
-There is also a known defect in standard, see [SO](https://stackoverflow.com/questions/47383199/in-c14-in-which-scope-are-unscoped-enumerators-of-redeclared-enumerations-dec), [isocpp google group](https://groups.google.com/a/isocpp.org/forum/embed/#!topic/std-discussion/_W1pUFzl3og/discussion), and (cwg active issue)[http://www.open-std.org/jtc1/sc22/wg21/docs/cwg_active.html#1485].
+There is also a known defect in standard, see [SO](https://stackoverflow.com/questions/47383199/in-c14-in-which-scope-are-unscoped-enumerators-of-redeclared-enumerations-dec),
+[isocpp google group](https://groups.google.com/a/isocpp.org/forum/embed/#!topic/std-discussion/_W1pUFzl3og/discussion), and (cwg active issue)[http://www.open-std.org/jtc1/sc22/wg21/docs/cwg_active.html#1485].
 
 # Unclear
 
