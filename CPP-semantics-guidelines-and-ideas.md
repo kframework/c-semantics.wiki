@@ -83,3 +83,5 @@ endmodule
 ```
 
 This way, modules working only remotely with classes, could simply import `CLASS-SYNTAX` and use the prefixed variants. But if some module uses classes heavily, it may import `CLASS-IMPORTED-SYNTAX` and use the shorter variant. The problem with the above implementation is that the `CLASS` module needs to use the prefixed variants, too. Maybe we can use the same KLabels...?
+
+TODO let Jenkins auto build only PRs that do not have a particular label (`do-not-build-yet`).
