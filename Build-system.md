@@ -5,4 +5,7 @@
 It is more complex.
 
 
+Git repository - without autoreconf-generated files
+Source release - with autoreconf-generated files (`configure`, `install-sh` etc).
+
 And we use Autotools.
