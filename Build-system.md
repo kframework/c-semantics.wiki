@@ -9,3 +9,7 @@ Git repository - without autoreconf-generated files
 Source release - with autoreconf-generated files (`configure`, `install-sh` etc).
 
 And we use Autotools.
+
+# Source code
+
+# Preparing source release
