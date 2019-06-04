@@ -22,7 +22,7 @@ The list of installed profiles can be queried with `kcc -version`. We currently 
   * `x86_64-linux-gcc-glibc` -- the default profile intended to act as a drop-in replacement for gcc with `-std=c11` set.
   * `x86-gcc-limited-libc` -- like the `x86_64-linux-gcc-glibc` profile, except that it has limited support for the C standard library because it does not use the standard library implementation installed on the system. This is similar to the profile the open source semantics uses: https://github.com/kframework/c-semantics/tree/master/profiles/x86-gcc-limited-libc
   * `x86_64-linux-gcc-glibc-reverse-eval-order` -- like the above `x86_64-linux-gcc-glibc` profile, except rules are evaluated in the reverse order, which can sometimes find errors due to non-determinately sequenced expressions.
-  * `x86_64-linux-gcc-glibc-gnuc` and `x86_64-linux-gcc-glibc-gnuc-reverse-eval-order` -- these are profiles are both analogous to the similarly-named ones above, except they are meant to behave like gcc with `-std=gnu11`, which is the default behavior of gcc and might be required in certain cases. Functionally, these profiles provide the same GNUC language extensions as the ones above, the only difference is the value of feature-test macros.
+  * `x86_64-linux-gcc-glibc-gnuc` and `x86_64-linux-gcc-glibc-gnuc-reverse-eval-order` -- these profiles are both analogous to the similarly-named ones above, except they are meant to behave like gcc with `-std=gnu11`, which is the default behavior of gcc and might be required in certain cases. Functionally, these profiles provide the same GNUC language extensions as the ones above, the only difference is the value of feature-test macros.
 
 In the past, we have also experimented with an 78k0r profile.
 
