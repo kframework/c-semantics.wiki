@@ -58,6 +58,7 @@ Implementation-specific behavior described in the standard are set in various `*
 
 For example:
 ```
+// ...
      rule cfg:sizeut => unsigned-long-int
      rule cfg:wintut => unsigned-int
      rule cfg:wcharut => int
@@ -78,6 +79,7 @@ For example:
      rule cfg:alignofPointer => 4
      // Max of the above.
      rule cfg:alignofMalloc => 16
+// ...
 ```
 
 ### Language extensions: pragmas, attributes
