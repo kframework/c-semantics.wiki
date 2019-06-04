@@ -185,3 +185,6 @@ For Match to detect errors or misuse of APIs, it needs semantics. In addition to
 
 Implemented as: part of the profile; a natively-compiled program running on the target platform.
 
+The native server is a program intended to run on the native platform. It accepts compiled, executable program fragments from Match, executes the fragment, and returns the result to Match. We have an example implementation, with documentation, here:
+
+https://github.com/kframework/c-semantics/tree/master/native-server 
