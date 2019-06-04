@@ -1,10 +1,10 @@
 # Match/C-semantics profiles
 
-If a program is strictly-conforming, then the basic C semantics with no extensions should be enough to interpret that program and detect undefined behavior. But the reality of how C is actually used means it is much more common for programs to depend on implementation-specific details of particular hardware or software platforms. Profiles are meant to allow the interpreter generated from the C semantics to analyze programs in the context of such platform-specific behavior.
+If a program is strictly-conforming, then the basic C semantics with no extensions should be enough to interpret it and detect undefined behavior. But the reality of how C is actually used means it is much more common for programs to depend on implementation-specific details of particular hardware or software platforms. Profiles are meant to allow the interpreter generated from the C semantics to analyze programs in the context of such platform-specific behavior.
 
 ## Platform-specific extensions
 
-Platform-specific extensions and behavior should optimally be confined to a profile. These behaviors can broadly be understood as behaviors originating from the compiler, the operating system, or the underlying hardware. We have broken them down into more specific categories below.
+Platform-specific extensions and behavior should optimally be confined to a profile. These behaviors can broadly be understood as behaviors originating from the compiler, the operating system, or the underlying hardware. We have broken them down into more specific categories:
 
   * Command-line interface/flags -- the specifics of the interface a particular compiler uses need to be supported for RV-Match to be able to replace that compiler in a build system.
   * Preprocessor macros and extensions -- the specific preprocessor used by an implementation and the value of feature-test macros.
@@ -26,7 +26,7 @@ The list of installed profiles can be queried with `kcc -version`. We currently 
 
 In the past, we have also experimented with an 78k0r profile.
 
-All of the above profiles are based on the behavior of gcc. Here we outline the extensions to the basic C semantics these profiles support in each of the categories mentioned above.
+All of the above profiles are based on the behavior of gcc. In the following, we outline the extensions to the basic C semantics these profiles support in each of the categories mentioned above.
 
 ### Command-line interface/flags
 
@@ -38,7 +38,7 @@ The current state of the command line interface supported by `kcc` is described 
 
 https://github.com/kframework/c-semantics/blob/master/scripts/RV_Kcc/Opts.pm
 
-Extending `kcc` to support more flags would start by updating this file with the new flags.
+Extending `kcc` to support more flags would require, to start with, updating this file with the new flags.
 
 ### Preprocessor macros and extensions
 
