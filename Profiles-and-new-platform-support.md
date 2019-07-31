@@ -205,6 +205,7 @@ This is currently our default mechanism.
   2. Mangle and export symbols without external linkage to make them visible and accessible to libffi.
   3. Rename the main function so it doesn't clash with the interpreter's main function.
   4. Translate the same code with the C translation semantics. During translation, if we notice a function definition with assembly (or e.g. some other compiler builtin we don't have semantics for), we remove the definition from the generated AST and mark calls to the function to be handled via the native call mechanism.
+  5. The executable produced includes the interpreter (extracted from the execution semantics) linked with the natively-compiled object along with the translated AST combined in one binary.
 
 #### Execution-time
 
@@ -213,6 +214,10 @@ This is currently our default mechanism.
 
 ### Native server
 
+This is an experimental mechanism more complicated than direct FFI, but allows native execution to happen on a platform (e.g., an embedded device or emulator) different than the platform performing the analysis. 
+
 #### Translation-time
+
+The steps taken during translation-time are the same as for the direct FFI approach, except that the natively-compiled
 
 #### Execution-time
