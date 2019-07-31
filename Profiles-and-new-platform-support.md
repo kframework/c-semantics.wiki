@@ -195,6 +195,33 @@ https://github.com/kframework/c-semantics/tree/master/native-server
 
 We currently have two methods for dealing with natively-compiled code: "direct FFI" and "native server."
 
+Consider this program:
+
+```c
+#include <string.h>
+ 
+char* str = "Hello World!\n";
+ 
+void hello(void) {
+        char *s = str;
+        long len = strlen(str);
+        int ret = 0;
+ 
+        __asm__("movq $1, %%rax \n\t"
+                "movq $1, %%rdi \n\t"
+                "movq %1, %%rsi \n\t"
+                "movl %2, %%edx \n\t"
+                "syscall"
+                : "=g"(ret)
+                : "g"(s), "g" (len));
+ 
+}
+ 
+int main() {
+  hello();
+}
+```
+
 ### Direct FFI
 
 This is currently our default mechanism.
@@ -209,8 +236,9 @@ This is currently our default mechanism.
 
 #### Execution-time
 
-  1. When the interpreter generated from the C execution semantics encounters a call to a function to be executed natively, it invokes a special nativeCall function, with the symbol of the function to be called and the arguments, which is defined in the OCaml backend.
-  2. The OCaml definition for nativeCall (which is part of our Match-specific K plugin) handles marshaling the arguments from the representation used in 
+  1. When the interpreter generated from the C execution semantics encounters a call to a function to be executed natively, it invokes a special `nativeCall` function, with the symbol of the function to be called and the arguments, which is defined in the OCaml backend.
+  2. The OCaml definition for `nativeCall` (which is part of our Match-specific K plugin) handles marshaling the arguments from the abstract representation used by the semantics to native data structures and then calling the native function.
+  3. When the native function returns, the Match-specific K plugin handles marshalling native data back into the representation used by the semantics.
 
 ### Native server
 
@@ -218,6 +246,41 @@ This is an experimental mechanism more complicated than direct FFI, but allows n
 
 #### Translation-time
 
-The steps taken during translation-time are the same as for the direct FFI approach, except that the natively-compiled
+The steps taken during translation-time are the same as for the direct FFI approach, except that the natively-compiled object is linked together with the native server. The native server has a platform-independent piece and platform-dependent piece.
+
+The platform-independent piece (at https://github.com/kframework/c-semantics/tree/master/native-server) defines a protocol for communicating between the interpreter and the native server, which might be executing on a platform different from the interpreter. This protocol has five commands:
+
+* `_INVOKE`: takes a pointer to a function, a list of arguments, a pointer to the return value's location in memory, and a set of native memory to be marshalled, and executes the specified function, then unmarshals the native memory back tto the server.
+
+* `_GET_SYMBOL_TABLE`: returns a list of all native symbols that may be used by the application, as well as their addresses.
+
+* `_ALLOC`: takes an integer size and allocates dynamically native memory of the specified size, returning the address.
+
+* `_SYNC_READ`: takes an address and a width in bytes and returns the content of the specified byte range.
+
+* `_EXIT`: shuts down the native code server upon termination of the application.
+
+This platform-independent protocol is defined in terms of platform-dependent communication and allocation primitives which are intended to be implemented on each platform. These primitives:
+
+* `void __init_messages(const char *read_path, const char *write_path)`: Connects to the RV-Match client process, optionally accepting a pair of file system paths pointing to named pipes. Implementations that do not have a file system are free to pass whatever values they want to this function.
+
+* `void __send_message(void *buf, size_t len)`: sends a message of length len contained in the buffer buf. Guaranteed to send exactly len characters.
+
+* `void __recv_message(void *buf, size_t len)`: Receives a message and copies len characters into the buffer buf. Guaranteed to receive exactly len characters.
+
+* `void __deinit_messages(void)`: Performs cleanup to terminate the native call server and free resources.
+
+* `void __error(char *msg)`: Handles an error that arises during execution of platform-independent code.
+
+* `void * __alloc(size_t size)`: Allocates a native buffer of a particular size.
+
+* `void __flush_message(void)`: Flush the write buffer, if any.
+
+An example implementation using Linux pipes is here:
+
+https://github.com/kframework/c-semantics/blob/master/profiles/x86-gcc-limited-libc/native/platform.c
 
 #### Execution-time
+
+The steps taken during execution time are the same as for the direct FFI approach, except that the definition of the `nativeCall` function in the OCaml Match-specific K plugin is in terms of the protocol above. The Match-specific K plugin acts as a client to the native-server, issuing the `_INVOKE`, `_ALLOC`, `_GET_SYMBOL_TABLE`, etc. commands.
+
