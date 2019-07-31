@@ -189,4 +189,30 @@ Implemented as: part of the profile; a natively-compiled program running on the 
 
 The native server is a program intended to run on the native platform. It accepts compiled, executable program fragments from Match, executes the fragment, and returns the result to Match. We have an example implementation, with documentation, here:
 
-https://github.com/kframework/c-semantics/tree/master/native-server 
+https://github.com/kframework/c-semantics/tree/master/native-server
+
+## Mechanisms for native platform execution
+
+We currently have two methods for dealing with natively-compiled code: "direct FFI" and "native server."
+
+### Direct FFI
+
+This is currently our default mechanism.
+
+#### Translation-time
+
+  1. Compile all code with the native compiler for the current platform.
+  2. Mangle and export symbols without external linkage to make them visible and accessible to libffi.
+  3. Rename the main function so it doesn't clash with the interpreter's main function.
+  4. Translate the same code with the C translation semantics. During translation, if we notice a function definition with assembly (or e.g. some other compiler builtin we don't have semantics for), we remove the definition from the generated AST and mark calls to the function to be handled via the native call mechanism.
+
+#### Execution-time
+
+  1. When the interpreter generated from the C execution semantics encounters a call to a function to be executed natively, it invokes a special nativeCall function, with the symbol of the function to be called and the arguments, which is defined in the OCaml backend.
+  2. The OCaml definition for nativeCall (which is part of our Match-specific K plugin) handles marshaling the arguments from the representation used in 
+
+### Native server
+
+#### Translation-time
+
+#### Execution-time
