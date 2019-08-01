@@ -328,4 +328,4 @@ When execution in the interpreter reaches the point of the `hello()` call, it in
   2. Server -> interpreter: the symbol table
   3. Interpreter looks up `__v_0_f` in the symbol table (`tramp_addr`), which is the trampoline for handling the `hello()` call.
   4. Interpreter looks up `hello` in the symbol table (`hello_addr`).
-  5. Interpreter -> server: `_INVOKE(tramp_addr, addr)`
+  5. Interpreter -> server: `_INVOKE(tramp_addr, addr)` (Arguments would follow if `hello` had been called with any.)
