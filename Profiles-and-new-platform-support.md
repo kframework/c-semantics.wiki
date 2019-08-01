@@ -195,6 +195,106 @@ https://github.com/kframework/c-semantics/tree/master/native-server
 
 We currently have two methods for dealing with natively-compiled code: "direct FFI" and "native server."
 
+### Direct FFI
+
+This is currently our default mechanism.
+
+#### Translation-time
+
+  1. Compile all code with the native compiler for the current platform.
+  2. Mangle and export symbols without external linkage to make them visible and accessible to libffi.
+  3. Rename the main function so it doesn't clash with the interpreter's main function.
+  4. Translate the same code with the C translation semantics. During translation, if we notice a function definition with assembly (or e.g. some other compiler builtin we don't have semantics for), we remove the definition from the generated AST and mark calls to the function to be handled via the native call mechanism.
+  5. The executable produced includes the interpreter (extracted from the execution semantics) linked with the natively-compiled object along with the translated AST combined in one binary.
+
+#### Execution-time
+
+  1. When the interpreter generated from the C execution semantics encounters a call to a function to be executed natively, it invokes a special `nativeCall` function, with the symbol of the function to be called and the arguments, which is defined in the OCaml backend.
+  2. The OCaml definition for `nativeCall` (which is part of our Match-specific K plugin) handles marshaling the arguments from the abstract representation used by the semantics to native data structures and then calling the native function.
+  3. When the native function returns, the Match-specific K plugin handles marshalling native data back into the representation used by the semantics.
+
+### Native server
+
+This is an experimental mechanism more complicated than direct FFI, but allows native execution to happen on a platform (e.g., an embedded device or emulator) different than the platform performing the analysis. 
+
+#### Translation-time
+
+The steps taken during translation-time are the same as for the direct FFI approach, except that the natively-compiled object is linked together with the native server into a separate executable. The native server comprises three pieces: (1) a platform-independent piece, (2) a platform-dependent piece, and (3) a program-dependent set of trampoline definitions.
+
+##### Native server: platform-independent piece
+
+The platform-independent piece (at https://github.com/kframework/c-semantics/tree/master/native-server) defines a protocol for communicating between the interpreter and the native server (which might be executing on a platform different from the interpreter). This protocol has five commands:
+
+* `_INVOKE`: takes a pointer to a function, a list of arguments, a pointer to the return value's location in memory, and a set of native memory to be marshalled, and executes the specified function, then unmarshals the native memory back tto the server.
+
+* `_GET_SYMBOL_TABLE`: returns a list of all native symbols that may be used by the application, as well as their addresses.
+
+* `_ALLOC`: takes an integer size and allocates dynamically native memory of the specified size, returning the address.
+
+* `_SYNC_READ`: takes an address and a width in bytes and returns the content of the specified byte range.
+
+* `_EXIT`: shuts down the native code server upon termination of the application.
+
+##### Native server: platform-dependent piece
+
+This platform-independent protocol is defined in terms of platform-dependent communication and allocation primitives which are intended to be implemented on each platform. These primitives:
+
+* `void __init_messages(const char *read_path, const char *write_path)`: Connects to the RV-Match client process, optionally accepting a pair of file system paths pointing to named pipes. Implementations that do not have a file system are free to pass whatever values they want to this function.
+
+* `void __send_message(void *buf, size_t len)`: sends a message of length len contained in the buffer buf. Guaranteed to send exactly len characters.
+
+* `void __recv_message(void *buf, size_t len)`: Receives a message and copies len characters into the buffer buf. Guaranteed to receive exactly len characters.
+
+* `void __deinit_messages(void)`: Performs cleanup to terminate the native call server and free resources.
+
+* `void __error(char *msg)`: Handles an error that arises during execution of platform-independent code.
+
+* `void * __alloc(size_t size)`: Allocates a native buffer of a particular size.
+
+* `void __flush_message(void)`: Flush the write buffer, if any.
+
+An example implementation using Linux pipes is here:
+
+https://github.com/kframework/c-semantics/blob/master/profiles/x86-gcc-limited-libc/native/platform.c
+
+##### Native server: program-dependent trampolines
+
+During translation, we generate a set of trampoline definitions based on function callsites. Callsites are extracted using a `clang`-based tool:
+
+https://github.com/kframework/c-semantics/blob/master/clang-tools/CallSites.cc
+
+Which are then turned into trampoline definitions via scripts:
+
+https://github.com/kframework/c-semantics/blob/master/scripts/make-trampolines
+
+Trampolines are functions with names that encode the number and size of arguments encountered at a particular callsite and which accept two arguments: the address of a function to invoke and the address where the return value should be stored. They effectively wrap a call to the function in the first argument with the plumbing necessary to receive the arguments over the communication channel, invoke the function, and then store the result in the argument pointer.
+The automatically-generated definition of a trampoline handles receiving the arguments and invoking the argument function in terms of the platform-dependent primitives listed above. 
+
+For example, a trampoline definition for a call to a non-variadic (`f`) function accepting a single signed integer argument (`si`) and returning a signed integer looks like this:
+
+```c
+void __si_si_1_f (void (*fptr)(), void *retval) {
+  int (*fun)(int) = (int(*)(int))fptr;
+  int *typed_retval = retval;
+  int _0;
+  __recv_message(&_0, sizeof(_0));
+  *typed_retval = fun(_0);
+}
+```
+
+The definition for a trampoline generated from calls to a function accepting no arguments and returning nothing (such as `hello()` below) looks like this:
+
+```c
+void __v_0_f (void (*fptr)(), void *retval) {
+  void (*fun)(void) = (void(*)(void))fptr;
+  fun();
+}
+```
+
+#### Execution-time
+
+The steps taken during execution time are the same as for the direct FFI approach, except that the definition of the `nativeCall` function in the OCaml Match-specific K plugin is in terms of the protocol above. The Match-specific K plugin acts as a client to the native-server, issuing the `_INVOKE`, `_ALLOC`, `_GET_SYMBOL_TABLE`, etc. commands.
+
 Consider this program:
 
 ```c
@@ -222,65 +322,10 @@ int main() {
 }
 ```
 
-### Direct FFI
+When execution in the interpreter reaches the point of the `hello()` call, it invokes the `nativeCall` function. If we're using the direct FFI mechanism, this gets translated into an FFI call using `libffi` and the OCaml `ctypes` library (https://github.com/ocamllabs/ocaml-ctypes). If we're using the native-server mechanism, this instead gets translated into a series of messages exchanged with the native call server:
 
-This is currently our default mechanism.
-
-#### Translation-time
-
-  1. Compile all code with the native compiler for the current platform.
-  2. Mangle and export symbols without external linkage to make them visible and accessible to libffi.
-  3. Rename the main function so it doesn't clash with the interpreter's main function.
-  4. Translate the same code with the C translation semantics. During translation, if we notice a function definition with assembly (or e.g. some other compiler builtin we don't have semantics for), we remove the definition from the generated AST and mark calls to the function to be handled via the native call mechanism.
-  5. The executable produced includes the interpreter (extracted from the execution semantics) linked with the natively-compiled object along with the translated AST combined in one binary.
-
-#### Execution-time
-
-  1. When the interpreter generated from the C execution semantics encounters a call to a function to be executed natively, it invokes a special `nativeCall` function, with the symbol of the function to be called and the arguments, which is defined in the OCaml backend.
-  2. The OCaml definition for `nativeCall` (which is part of our Match-specific K plugin) handles marshaling the arguments from the abstract representation used by the semantics to native data structures and then calling the native function.
-  3. When the native function returns, the Match-specific K plugin handles marshalling native data back into the representation used by the semantics.
-
-### Native server
-
-This is an experimental mechanism more complicated than direct FFI, but allows native execution to happen on a platform (e.g., an embedded device or emulator) different than the platform performing the analysis. 
-
-#### Translation-time
-
-The steps taken during translation-time are the same as for the direct FFI approach, except that the natively-compiled object is linked together with the native server. The native server has a platform-independent piece and platform-dependent piece.
-
-The platform-independent piece (at https://github.com/kframework/c-semantics/tree/master/native-server) defines a protocol for communicating between the interpreter and the native server, which might be executing on a platform different from the interpreter. This protocol has five commands:
-
-* `_INVOKE`: takes a pointer to a function, a list of arguments, a pointer to the return value's location in memory, and a set of native memory to be marshalled, and executes the specified function, then unmarshals the native memory back tto the server.
-
-* `_GET_SYMBOL_TABLE`: returns a list of all native symbols that may be used by the application, as well as their addresses.
-
-* `_ALLOC`: takes an integer size and allocates dynamically native memory of the specified size, returning the address.
-
-* `_SYNC_READ`: takes an address and a width in bytes and returns the content of the specified byte range.
-
-* `_EXIT`: shuts down the native code server upon termination of the application.
-
-This platform-independent protocol is defined in terms of platform-dependent communication and allocation primitives which are intended to be implemented on each platform. These primitives:
-
-* `void __init_messages(const char *read_path, const char *write_path)`: Connects to the RV-Match client process, optionally accepting a pair of file system paths pointing to named pipes. Implementations that do not have a file system are free to pass whatever values they want to this function.
-
-* `void __send_message(void *buf, size_t len)`: sends a message of length len contained in the buffer buf. Guaranteed to send exactly len characters.
-
-* `void __recv_message(void *buf, size_t len)`: Receives a message and copies len characters into the buffer buf. Guaranteed to receive exactly len characters.
-
-* `void __deinit_messages(void)`: Performs cleanup to terminate the native call server and free resources.
-
-* `void __error(char *msg)`: Handles an error that arises during execution of platform-independent code.
-
-* `void * __alloc(size_t size)`: Allocates a native buffer of a particular size.
-
-* `void __flush_message(void)`: Flush the write buffer, if any.
-
-An example implementation using Linux pipes is here:
-
-https://github.com/kframework/c-semantics/blob/master/profiles/x86-gcc-limited-libc/native/platform.c
-
-#### Execution-time
-
-The steps taken during execution time are the same as for the direct FFI approach, except that the definition of the `nativeCall` function in the OCaml Match-specific K plugin is in terms of the protocol above. The Match-specific K plugin acts as a client to the native-server, issuing the `_INVOKE`, `_ALLOC`, `_GET_SYMBOL_TABLE`, etc. commands.
-
+  1. Interpreter -> server: `_GET_SYMBOL_TABLE`
+  2. Server -> interpreter: the symbol table
+  3. Interpreter looks up `__v_0_f` in the symbol table (`tramp_addr`), which is the trampoline for handling the `hello()` call.
+  4. Interpreter looks up `hello` in the symbol table (`hello_addr`).
+  5. Interpreter -> server: `_INVOKE(tramp_addr, addr)`
